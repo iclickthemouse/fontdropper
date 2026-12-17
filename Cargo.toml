@@ -2,6 +2,7 @@
 name = "fontdropper"
 description = "Drag-and-drop font installer for Windows and macOS: installs fonts from archives, folders and files, then tidies away the downloads."
 repository = "https://github.com/iclickthemouse/fontdropper"
+license = "MIT"
 version = "0.1.0"
 edition = "2024"
 autobins = false

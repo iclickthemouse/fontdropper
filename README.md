@@ -138,3 +138,8 @@ a release with the Windows `.exe` and the macOS `.dmg` attached.
 RAR support uses the [`unrar`](https://crates.io/crates/unrar) crate, which bundles RARLAB's
 UnRAR source under its own licence (free to use for extracting; it may not be used to
 re-create the RAR compression format).
+
+## License
+
+FontDropper is released under the [MIT License](LICENSE): use it, change it and share it freely.
+The bundled UnRAR code keeps its own licence, described above.
