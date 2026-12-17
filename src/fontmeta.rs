@@ -206,7 +206,7 @@ fn best_name(face: &Face, id: u16) -> Option<String> {
         if name.name_id != id {
             continue;
         }
-        let Some(text) = name.to_string() else {
+        let Some(text) = name.to_string().or_else(|| mac_roman_name(&name)) else {
             continue;
         };
         let text = text.trim_matches(|c: char| c == '\0' || c.is_whitespace()).to_string();
@@ -227,6 +227,20 @@ fn best_name(face: &Face, id: u16) -> Option<String> {
     best.map(|(_, text)| text)
 }
 
+/// Mac Roman, the encoding of the Macintosh-platform names that many Apple and older Mac
+/// fonts carry instead of Unicode ones (ttf-parser only decodes Unicode names).
+fn mac_roman_name(name: &ttf_parser::name::Name) -> Option<String> {
+    (name.platform_id == PlatformId::Macintosh && name.encoding_id == 0).then(|| decode_mac_roman(name.name))
+}
+
+fn decode_mac_roman(bytes: &[u8]) -> String {
+    const HIGH: &str = "ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü\u{2020}°¢£§\u{2022}¶ß®©\u{2122}´¨\u{2260}ÆØ\u{221E}±\u{2264}\u{2265}¥µ\u{2202}\u{2211}\u{220F}π\u{222B}ªºΩæø¿¡¬\u{221A}ƒ\u{2248}\u{2206}«»\u{2026}\u{A0}ÀÃÕŒœ\u{2013}\u{2014}\u{201C}\u{201D}\u{2018}\u{2019}÷\u{25CA}ÿŸ\u{2044}\u{20AC}\u{2039}\u{203A}\u{FB01}\u{FB02}\u{2021}·\u{201A}\u{201E}\u{2030}ÂÊÁËÈÍÎÏÌÓÔ\u{F8FF}ÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ";
+    bytes
+        .iter()
+        .map(|&b| if b < 0x80 { b as char } else { HIGH.chars().nth((b - 0x80) as usize).unwrap_or('?') })
+        .collect()
+}
+
 /// The UI renders previews with skrifa and harfrust, which panic on fonts they can't read,
 /// so check with the same parsers first.
 pub fn preview_ok(bytes: &Arc<Vec<u8>>, index: u32) -> bool {
@@ -235,4 +249,13 @@ pub fn preview_ok(bytes: &Arc<Vec<u8>>, index: u32) -> bool {
     }
     let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = bytes.clone();
     harfrust::Font::new(harfrust::font::Blob::from(blob), index).is_some()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn mac_roman() {
+        assert_eq!(super::decode_mac_roman(b"Menlo"), "Menlo");
+        assert_eq!(super::decode_mac_roman(b"Caf\x8e \xa5 \xd2x\xd3"), "Caf\u{e9} \u{2022} \u{201c}x\u{201d}");
+    }
 }
